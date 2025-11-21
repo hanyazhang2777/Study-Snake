@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Study Snake - Focus Tracker</title>
+  <style>
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+        sans-serif;
+      background: #f5f7fb;
+      margin: 0;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 20px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 26px;
+      font-weight: 700;
+    }
+
+    .app-container {
+      width: 100%;
+      max-width: 900px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .controls {
+      background: #ffffff;
+      padding: 16px 20px;
+      border-radius: 16px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.04);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .controls label {
+      font-size: 14px;
+      margin-right: 4px;
+    }
+
+    .controls select,
+    .controls input {
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid #d0d4e0;
+      font-size: 14px;
+    }
+
+    .controls input[type="text"] {
+      min-width: 220px;
+    }
+
+    .controls button {
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: none;
+      cursor: pointer;
+      font-size: 14px;
+      transition: transform 0.05s ease, box-shadow 0.1s ease,
+        opacity 0.1s ease;
+    }
+
+    .controls button:active {
+      transform: translateY(1px);
+      box-shadow: none;
+    }
+
+    .btn-start {
+      background: #4a90e2;
+      color: #ffffff;
+      box-shadow: 0 4px 10px rgba(74, 144, 226, 0.4);
+    }
+
+    .btn-stop {
+      background: #ff6f61;
+      color: #ffffff;
+      box-shadow: 0 4px 10px rgba(255, 111, 97, 0.4);
+    }
+
+    .btn-session {
+      background: #7b8bbd;
+      color: #ffffff;
+      box-shadow: 0 4px 10px rgba(123, 139, 189, 0.4);
+    }
+
+    .controls button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      box-shadow: none;
+      transform: none;
+    }
+
+    .timer-display {
+      font-weight: bold;
+      font-size: 18px;
+      min-width: 80px;
+      text-align: center;
+    }
+
+    .snake-area {
+      background: #ffffff;
+      padding: 16px 20px;
+      border-radius: 16px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.04);
+    }
+
+    .snake-label {
+      font-size: 14px;
+      margin-bottom: 8px;
+      color: #555;
+    }
+
+    .snake-track {
+      display: flex;
+      align-items: center;
+      min-height: 40px;
+      border-radius: 999px;
+      background: #f0f2fa;
+      padding: 6px 10px;
+      overflow-x: auto;
+      gap: 4px;
+    }
+
+    .snake-head {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #3bb273;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 16px;
+      color: #ffffff;
+      flex-shrink: 0;
+    }
+
+    .snake-segment {
+      height: 18px;
+      border-radius: 999px;
+      flex-shrink: 0;
+      display: inline-block;
+    }
+
+    .history {
+      background: #ffffff;
+      padding: 16px 20px;
+      border-radius: 16px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.04);
+      font-size: 14px;
+    }
+
+    .history-title {
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    .history-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .empty-tip {
+      color: #888;
+      font-style: italic;
+    }
+
+    .summary {
+      background: #ffffff;
+      padding: 16px 20px 20px;
+      border-radius: 16px;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.04);
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .summary h2 {
+      margin: 0 0 4px;
+      font-size: 18px;
+    }
+
+    .summary-text p {
+      margin: 4px 0;
+    }
+
+    .summary-text ul {
+      margin: 6px 0 0 18px;
+      padding: 0;
+    }
+
+    .summary-text li {
+      margin-bottom: 2px;
+    }
+
+    canvas {
+      max-width: 100%;
+    }
+
+    @media (max-width: 600px) {
+      .controls {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .timer-display {
+        align-self: flex-start;
+      }
+    }
+  </style>
+
+  <!-- Chart.js for the bar chart -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <h1>Study Snake - Focus Tracker</h1>
+
+  <div class="app-container">
+    <!-- Controls -->
+    <div class="controls">
+      <div>
+        <label for="subject-select">Subject:</label>
+        <select id="subject-select">
+          <option value="Math">Math</option>
+          <option value="English">English</option>
+          <option value="Physics">Physics</option>
+          <option value="Chemistry">Chemistry</option>
+          <option value="Biology">Biology</option>
+          <option value="Computer Science">Computer Science</option>
+          <option value="History">History</option>
+          <option value="Geography">Geography</option>
+          <option value="Economics">Economics</option>
+          <option value="Art">Art</option>
+          <option value="Music">Music</option>
+          <option value="Language">Language</option>
+          <option value="Other">Other</option>
+        </select>
+      </div>
+
+      <div>
+        <label for="subject-color">Color:</label>
+        <input
+          id="subject-color"
+          type="color"
+          value="#4A90E2"
+          title="Pick a color for this task"
+        />
+      </div>
+
+      <div>
+        <label for="task-name">Task:</label>
+        <input
+          id="task-name"
+          type="text"
+          placeholder="e.g. Math homework P.12–15"
+        />
+      </div>
+
+      <div class="timer-display" id="timer-display">00:00</div>
+
+      <button class="btn-start" id="btn-start">Start Task</button>
+      <button class="btn-stop" id="btn-stop" disabled>End Task</button>
+      <button class="btn-session" id="btn-end-session">End Session</button>
+    </div>
+
+    <!-- Snake -->
+    <div class="snake-area">
+      <div class="snake-label">
+        Snake (completed tasks and breaks follow behind)
+      </div>
+      <div class="snake-track" id="snake-track">
+        <div class="snake-head">🐍</div>
+      </div>
+    </div>
+
+    <!-- History -->
+    <div class="history" id="history">
+      <div class="history-title">Timeline</div>
+      <div class="empty-tip">No tasks completed yet</div>
+    </div>
+
+    <!-- Summary -->
+    <div class="summary" id="summary">
+      <h2>Session Summary</h2>
+      <canvas id="summaryChart" height="120"></canvas>
+      <div class="summary-text" id="summaryText"></div>
+    </div>
+  </div>
+
+  <script>
+    // DOM elements
+    const btnStart = document.getElementById("btn-start");
+    const btnStop = document.getElementById("btn-stop");
+    const btnEndSession = document.getElementById("btn-end-session");
+    const timerDisplay = document.getElementById("timer-display");
+    const subjectSelect = document.getElementById("subject-select");
+    const colorInput = document.getElementById("subject-color");
+    const taskNameInput = document.getElementById("task-name");
+    const snakeTrack = document.getElementById("snake-track");
+    const historyDiv = document.getElementById("history");
+    const summaryDiv = document.getElementById("summary");
+    const summaryText = document.getElementById("summaryText");
+
+    // Data
+    const tasks = []; // study tasks + breaks
+
+    // State for current task
+    let currentTaskStart = null;
+    let currentTimerId = null;
+    let currentSubject = null;
+    let currentColor = null;
+    let currentTaskTitle = "";
+    let lastTaskEndTime = null; // used to detect breaks
+    let chartInstance = null;
+
+    // Format seconds as mm:ss
+    function formatTime(seconds) {
+      const m = Math.floor(seconds / 60);
+      const s = seconds % 60;
+      const mm = m.toString().padStart(2, "0");
+      const ss = s.toString().padStart(2, "0");
+      return `${mm}:${ss}`;
+    }
+
+    // Add a colored segment to the snake
+    function addSnakeSegment(task) {
+      const segment = document.createElement("div");
+      segment.className = "snake-segment";
+      segment.style.backgroundColor = task.color;
+
+      const baseWidth = 20;
+      const extraPerMinute = 20; // px per minute
+      const durationMinutes = task.durationSec / 60;
+      let width = baseWidth + durationMinutes * extraPerMinute;
+      if (width > 140) {
+        width = 140;
+      }
+      segment.style.width = width + "px";
+
+      if (task.type === "break") {
+        segment.style.opacity = 0.45;
+      }
+
+      snakeTrack.appendChild(segment);
+    }
+
+    // Add an entry to the text history
+    function addHistoryItem(task) {
+      const emptyTip = historyDiv.querySelector(".empty-tip");
+      if (emptyTip) {
+        emptyTip.remove();
+      }
+
+      const item = document.createElement("div");
+      item.className = "history-item";
+
+      const dot = document.createElement("div");
+      dot.className = "dot";
+      dot.style.backgroundColor = task.color;
+
+      const text = document.createElement("div");
+      const minutes = (task.durationSec / 60).toFixed(1);
+
+      if (task.type === "break") {
+        text.textContent = `Break - ${minutes} min`;
+      } else {
+        text.textContent = `${task.title} - ${minutes} min (Subject: ${task.subject})`;
+      }
+
+      item.appendChild(dot);
+      item.appendChild(text);
+      historyDiv.appendChild(item);
+    }
+
+    // Finish the current task
+    function finishCurrentTask() {
+      if (!currentTaskStart) return null;
+
+      clearInterval(currentTimerId);
+      currentTimerId = null;
+
+      const endTime = Date.now();
+      let durationSec = Math.floor((endTime - currentTaskStart) / 1000);
+      if (durationSec < 1) durationSec = 1;
+
+      const taskRecord = {
+        subject: currentSubject,
+        color: currentColor,
+        title: currentTaskTitle || "Untitled task",
+        durationSec: durationSec,
+        type: "study",
+      };
+
+      tasks.push(taskRecord);
+      addSnakeSegment(taskRecord);
+      addHistoryItem(taskRecord);
+
+      lastTaskEndTime = endTime;
+      currentTaskStart = null;
+      currentSubject = null;
+      currentColor = null;
+      currentTaskTitle = "";
+
+      timerDisplay.textContent = "00:00";
+      btnStart.disabled = false;
+      btnStop.disabled = true;
+      taskNameInput.disabled = false;
+      subjectSelect.disabled = false;
+      taskNameInput.value = "";
+
+      return taskRecord;
+    }
+
+    // Detect and record a break between tasks
+    function recordBreakIfNeeded(now) {
+      if (!lastTaskEndTime) return;
+
+      const gapSec = Math.floor((now - lastTaskEndTime) / 1000);
+      // Only record as a break if at least 60 seconds gap
+      if (gapSec >= 60) {
+        const breakTask = {
+          subject: "Break",
+          color: "#BDC3C7",
+          title: "Break",
+          durationSec: gapSec,
+          type: "break",
+        };
+        tasks.push(breakTask);
+        addSnakeSegment(breakTask);
+        addHistoryItem(breakTask);
+        lastTaskEndTime = now;
+      }
+    }
+
+    // Start Task button
+    btnStart.addEventListener("click", () => {
+      const selectedOption =
+        subjectSelect.options[subjectSelect.selectedIndex];
+      const subjectValue = selectedOption.value;
+      const color = colorInput.value;
+      const title = taskNameInput.value.trim() || "Untitled task";
+
+      const now = Date.now();
+      // If there was a previous task end, check for a break
+      recordBreakIfNeeded(now);
+
+      currentSubject = subjectValue;
+      currentColor = color;
+      currentTaskTitle = title;
+      currentTaskStart = now;
+
+      timerDisplay.textContent = "00:00";
+
+      currentTimerId = setInterval(() => {
+        const elapsedSec = Math.floor((Date.now() - currentTaskStart) / 1000);
+        timerDisplay.textContent = formatTime(elapsedSec);
+      }, 500);
+
+      btnStart.disabled = true;
+      btnStop.disabled = false;
+      taskNameInput.disabled = true;
+      subjectSelect.disabled = true;
+    });
+
+    // End Task button
+    btnStop.addEventListener("click", () => {
+      finishCurrentTask();
+    });
+
+    // Build and show summary (chart + text)
+    function showSummary() {
+      if (currentTaskStart) {
+        // Auto-finish current running task
+        finishCurrentTask();
+      }
+
+      if (tasks.length === 0) {
+        summaryText.innerHTML =
+          "<p>No data recorded for this session yet.</p>";
+        summaryDiv.style.display = "flex";
+        return;
+      }
+
+      let totalStudySec = 0;
+      let totalBreakSec = 0;
+      const subjects = {};
+
+      tasks.forEach((t) => {
+        if (t.type === "break") {
+          totalBreakSec += t.durationSec;
+        } else {
+          totalStudySec += t.durationSec;
+          if (!subjects[t.subject]) {
+            subjects[t.subject] = { color: t.color, sec: 0 };
+          }
+          subjects[t.subject].sec += t.durationSec;
+          // If user changed color mid-session, latest color wins
+          subjects[t.subject].color = t.color;
+        }
+      });
+
+      const labels = Object.keys(subjects);
+      const dataMinutes = labels.map((s) =>
+        +(subjects[s].sec / 60).toFixed(1)
+      );
+      const colors = labels.map((s) => subjects[s].color);
+
+      const totalSessionSec = totalStudySec + totalBreakSec;
+      const totalSessionMinutes = (totalSessionSec / 60).toFixed(1);
+      const totalStudyMinutes = (totalStudySec / 60).toFixed(1);
+      const totalBreakMinutes = (totalBreakSec / 60).toFixed(1);
+
+      // Build chart if there is at least some study time
+      if (chartInstance) {
+        chartInstance.destroy();
+      }
+
+      if (labels.length > 0) {
+        const ctx = document
+          .getElementById("summaryChart")
+          .getContext("2d");
+        chartInstance = new Chart(ctx, {
+          type: "bar",
+          data: {
+            labels,
+            datasets: [
+              {
+                label: "Study time (minutes)",
+                data: dataMinutes,
+                backgroundColor: colors,
+              },
+            ],
+          },
+          options: {
+            responsive: true,
+            scales: {
+              y: {
+                beginAtZero: true,
+                title: {
+                  display: true,
+                  text: "Minutes",
+                },
+              },
+            },
+          },
+        });
+      }
+
+      let html = "";
+      html += `<p>Total session time: <strong>${totalSessionMinutes} min</strong></p>`;
+      html += `<p>Focused study time: <strong>${totalStudyMinutes} min</strong></p>`;
+      html += `<p>Breaks: <strong>${totalBreakMinutes} min</strong></p>`;
+
+      if (totalStudySec > 0 && labels.length > 0) {
+        html += "<p>Study time by subject:</p><ul>";
+        labels.forEach((subj) => {
+          const sec = subjects[subj].sec;
+          const minutes = (sec / 60).toFixed(1);
+          const percent = ((sec / totalStudySec) * 100).toFixed(0);
+          html += `<li>${subj}: ${minutes} min (${percent}% of study time)</li>`;
+        });
+        html += "</ul>";
+      }
+
+      summaryText.innerHTML = html;
+      summaryDiv.style.display = "flex";
+      summaryDiv.scrollIntoView({ behavior: "smooth" });
+    }
+
+    // End Session button
+    btnEndSession.addEventListener("click", () => {
+      showSummary();
+    });
+  </script>
+</body>
+</html>
